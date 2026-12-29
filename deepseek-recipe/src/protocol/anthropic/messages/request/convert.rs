@@ -93,6 +93,7 @@ impl ProtocolRequest for MessagesRequest {
         })?;
         let (tools, tool_choice) = convert_tools(tool_set, self.tool_choice, thinking_mode)?;
         normalize_message_tools(&mut messages, &tools);
+        let tools: Arc<[ToolDefinition]> = tools.into();
         let (response_format, constraint_format) =
             match self.output_config.and_then(|config| config.format) {
                 Some(MessagesOutputFormat::JsonSchema { schema }) => {
@@ -111,12 +112,19 @@ impl ProtocolRequest for MessagesRequest {
                 None
             } else {
                 Some(OutputConstraint::ToolCalls {
-                    tools: tools.clone(),
+                    tools: Arc::clone(&tools),
                     required: tool_choice == ToolChoice::Required,
                 })
             }
         } else {
-            resolve_output_constraint(&[], None, ToolChoice::None, &constraint_format, true)?
+            let empty_tools: Arc<[ToolDefinition]> = Arc::default();
+            resolve_output_constraint(
+                &empty_tools,
+                None,
+                ToolChoice::None,
+                &constraint_format,
+                true,
+            )?
         };
         let stop_sequences = self.stop_sequences.unwrap_or_default();
         validate_stop_sequences(&stop_sequences)?;

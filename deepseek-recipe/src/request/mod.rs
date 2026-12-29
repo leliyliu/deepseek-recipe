@@ -1,6 +1,7 @@
 //! Shared request data and the conversion contract for protocol adapters.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use deepseek_recipe_core::conversation::{Conversation, ReasoningEffort};
 use deepseek_recipe_core::tools::ToolDefinition;
@@ -71,7 +72,7 @@ pub enum OutputConstraint {
     /// A tool call block whose calls use `tools`; with `required`, at least one
     /// call.
     ToolCalls {
-        tools: Vec<ToolDefinition>,
+        tools: Arc<[ToolDefinition]>,
         required: bool,
     },
 }
@@ -319,7 +320,7 @@ mod tests {
     #[test]
     fn tool_calls_schema_preserves_field_order_and_defer_loading() {
         let constraint = OutputConstraint::ToolCalls {
-            tools: vec![
+            tools: Arc::from([
                 ToolDefinition {
                     name: "search".to_string(),
                     description: Some("Search docs".to_string()),
@@ -334,7 +335,7 @@ mod tests {
                     strict: None,
                     defer_loading: true,
                 },
-            ],
+            ]),
             required: false,
         };
 
